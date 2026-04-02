@@ -1,22 +1,37 @@
-export default function PermissionsPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="text-lg font-semibold tracking-tight">Permissions</div>
-        <p className="mt-1 text-sm text-zinc-600">
-          Permission profiles and approval rules land in Phase 5.
-        </p>
-      </div>
+import { PermissionsOverview } from "@/components/permissions/PermissionsOverview";
+import { getOrCreatePermissionProfile } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/session";
 
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-        <div className="text-sm font-medium">Planned permissions</div>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
-          <li>Read files (scoped: Documents / Downloads / Desktop)</li>
-          <li>Execute shell commands (approval required by default)</li>
-          <li>Browser automation (future)</li>
-        </ul>
-      </div>
-    </div>
-  );
+export default async function PermissionsPage({
+  searchParams
+}: {
+  searchParams?: Promise<{ device?: string }>;
+}) {
+  const session = await getServerSession();
+  const requestedDeviceId = (await searchParams)?.device;
+
+  const devices = session
+    ? await prisma.device.findMany({
+        where: {
+          userId: session.user.id
+        },
+        orderBy: [{ lastSeenAt: "desc" }, { createdAt: "desc" }]
+      })
+    : [];
+  const device =
+    devices.find((entry) => entry.id === requestedDeviceId) ??
+    devices[0] ??
+    null;
+
+  const profile =
+    session && device
+      ? await getOrCreatePermissionProfile({
+          userId: session.user.id,
+          deviceId: device.id
+        })
+      : null;
+
+  return <PermissionsOverview device={device} devices={devices} profile={profile} />;
 }
 

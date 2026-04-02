@@ -11,7 +11,16 @@ This file is the “where we left off” source of truth for building from `curs
 - [x] Browser pairing + claim; connector saves credentials for restarts (background-ready)
 - [x] Install scripts + macOS LaunchAgent / Linux systemd user unit; release build script → `public/releases/…`
 - [x] Onboarding: OS-aware one-liner + optional pairing code
-- [ ] Onboarding flow pages wired to real state (auth + DB)
+- [x] Prisma + Better Auth foundation files added (`prisma/`, `src/lib/auth.ts`, Prisma client)
+- [x] Initial Neon migration completed
+- [x] Sign-in / sign-up pages + app-route protection
+- [x] Real Anthropic connection persistence for signed-in users
+- [x] Real device pairing persistence migration applied
+- [x] Onboarding flow pages wired to real state (auth + DB)
+- [x] Real chat session + message persistence
+- [x] First permission-aware agent action MVP (approved folder listing)
+- [x] Downloads page + connector roadmap surfaced in app
+- [x] macOS installer completion handoff page
 - [ ] Design system primitives (shadcn/ui) + styling polish
 - [ ] Auth (email/password or magic link)
 - [ ] DB schema (Postgres + Prisma)
@@ -31,7 +40,7 @@ This file is the “where we left off” source of truth for building from `curs
 
 ## Phase 4 — Chat runtime
 
-- [ ] Sessions + messages persistence
+- [x] Sessions + messages persistence
 - [ ] Streaming responses
 - [ ] Orchestration loop with tool calls (basic)
 

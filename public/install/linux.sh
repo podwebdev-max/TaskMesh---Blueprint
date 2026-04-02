@@ -68,7 +68,13 @@ rm -f "${SERVICE_DST}.new"
 systemctl --user daemon-reload
 systemctl --user enable --now "${SERVICE_NAME}"
 
+COMPLETE_URL="${BASE_URL}/install/linux/complete"
+if command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "${COMPLETE_URL}" >/dev/null 2>&1 || true
+fi
+
 echo ""
-echo "Done. Connector is running as a user service."
+echo "Done. The connector runs in the background and will try to open a browser tab to approve this Linux computer."
+echo "If you need help, open: ${COMPLETE_URL}"
 echo "Status: systemctl --user status ${SERVICE_NAME}"
 echo "Logs:   journalctl --user -u ${SERVICE_NAME} -f"

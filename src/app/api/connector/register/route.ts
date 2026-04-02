@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { store } from "@/server/inMemoryStore";
+import { logActivity } from "@/lib/activity";
+import { registerDeviceFromPairing } from "@/lib/devices";
 
 type RegisterBody = {
   pairingCode?: string;
+  existingDeviceId?: string;
   deviceName?: string;
   platform?: string;
   osVersion?: string;
@@ -19,8 +21,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const res = store.registerDevice({
-    pairingCode: body.pairingCode,
+  const res = await registerDeviceFromPairing({
+    code: body.pairingCode,
+    existingDeviceId: body.existingDeviceId,
     deviceName: body.deviceName,
     platform: body.platform,
     osVersion: body.osVersion,
@@ -31,6 +34,17 @@ export async function POST(req: Request) {
   if (!res.ok) {
     return NextResponse.json({ error: res.error }, { status: 400 });
   }
+
+  await logActivity({
+    userId: res.device.userId,
+    type: "device_connected",
+    summary: `${res.device.name} was connected to the account.`,
+    severity: "success",
+    payloadJson: {
+      deviceId: res.device.id,
+      platform: res.device.platform
+    }
+  });
 
   return NextResponse.json({
     deviceId: res.device.id,

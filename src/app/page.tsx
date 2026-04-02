@@ -1,6 +1,9 @@
-import { redirect } from "next/navigation";
+import { MarketingHome } from "@/components/marketing/MarketingHome";
+import { getServerSession } from "@/lib/session";
 
-export default function HomePage() {
-  redirect("/onboarding");
+export default async function HomePage() {
+  const session = await getServerSession();
+
+  return <MarketingHome signedIn={Boolean(session)} />;
 }
 

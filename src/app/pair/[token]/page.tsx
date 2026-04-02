@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 type Status =
@@ -44,6 +45,11 @@ export default function PairApprovePage({
   const token = useMemo(() => params.token, [params.token]);
   const [status, setStatus] = useState<Status>({ state: "loading" });
   const [busy, setBusy] = useState(false);
+  const [attemptedAutoApprove, setAttemptedAutoApprove] = useState(false);
+  const signInHref = useMemo(
+    () => `/sign-in?callbackURL=${encodeURIComponent(`/pair/${token}`)}`,
+    [token]
+  );
 
   useEffect(() => {
     let alive = true;
@@ -71,6 +77,30 @@ export default function PairApprovePage({
       window.clearInterval(id);
     };
   }, [token]);
+
+  useEffect(() => {
+    if (status.state !== "pending" || attemptedAutoApprove || busy) {
+      return;
+    }
+
+    setAttemptedAutoApprove(true);
+    setBusy(true);
+    void approve(token)
+      .catch((e) => {
+        setStatus({
+          state: "error",
+          message:
+            e instanceof Error && e.message === "unauthorized"
+              ? "Sign in to approve this device."
+              : e instanceof Error
+                ? e.message
+                : "Unknown error"
+        });
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  }, [attemptedAutoApprove, busy, status.state, token]);
 
   return (
     <div className="min-h-dvh bg-zinc-50 text-zinc-950">
@@ -105,7 +135,7 @@ export default function PairApprovePage({
             </div>
           ) : (
             <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700">
-              Waiting for approval…
+              {busy ? "Checking your session and approving…" : "Waiting for approval…"}
             </div>
           )}
 
@@ -121,7 +151,12 @@ export default function PairApprovePage({
                 } catch (e) {
                   setStatus({
                     state: "error",
-                    message: e instanceof Error ? e.message : "Unknown error"
+                    message:
+                      e instanceof Error && e.message === "unauthorized"
+                        ? "Sign in to approve this device."
+                        : e instanceof Error
+                          ? e.message
+                          : "Unknown error"
                   });
                 } finally {
                   setBusy(false);
@@ -136,6 +171,14 @@ export default function PairApprovePage({
             >
               View devices
             </a>
+          </div>
+          <div className="mt-4 border-t border-zinc-200 pt-4">
+            <Link
+              href={signInHref}
+              className="inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            >
+              Sign in to approve
+            </Link>
           </div>
         </div>
       </div>

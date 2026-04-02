@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                     String               @id
+  name                   String
+  email                  String               @unique
+  emailVerified          Boolean
+  image                  String?
+  onboardingState        String               @default("welcome")
+  preferredTheme         String               @default("light")
+  defaultModelProviderId String?
+  defaultDeviceId        String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  accounts               Account[]
+  sessions               Session[]
+  devices                Device[]             @relation("UserDevices")
+  devicePairings         DevicePairing[]      @relation("UserDevicePairings")
+  providerConnections    ProviderConnection[] @relation("UserProviderConnections")
+  permissionProfiles     PermissionProfile[]  @relation("UserPermissionProfiles")
+  chatSessions           ChatSession[]        @relation("UserChatSessions")
+  agentRuns              AgentRun[]           @relation("UserAgentRuns")
+  approvalRequests       ApprovalRequest[]    @relation("UserApprovalRequests")
+  activityEvents         ActivityEvent[]      @relation("UserActivityEvents")
+  automations            AutomationJob[]      @relation("UserAutomations")
+  memoryItems            MemoryItem[]         @relation("UserMemoryItems")
+  defaultModelProvider   ProviderConnection?  @relation("DefaultProviderConnection", fields: [defaultModelProviderId], references: [id], onDelete: SetNull)
+  defaultDevice          Device?              @relation("DefaultDevice", fields: [defaultDeviceId], references: [id], onDelete: SetNull)
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+model Device {
+  id                 String              @id @default(cuid())
+  userId             String
+  name               String
+  platform           String
+  osVersion          String?
+  architecture       String?
+  status             String
+  lastSeenAt         DateTime?
+  pairingTokenHash   String?
+  deviceKeyReference String?
+  connectorVersion   String?
+  capabilitySnapshot Json?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  user               User                @relation("UserDevices", fields: [userId], references: [id], onDelete: Cascade)
+  defaultForUsers    User[]              @relation("DefaultDevice")
+  permissionProfiles PermissionProfile[] @relation("DevicePermissionProfiles")
+  chatSessions       ChatSession[]       @relation("ActiveChatDevice")
+  agentRuns          AgentRun[]          @relation("RunDevice")
+  automations        AutomationJob[]     @relation("AutomationTargetDevice")
+  pairings           DevicePairing[]     @relation("PairedDevice")
+
+  @@index([userId])
+  @@map("device")
+}
+
+model DevicePairing {
+  id                        String    @id @default(cuid())
+  userId                    String?
+  deviceId                  String?
+  codeHash                  String?   @unique
+  browserToken              String?   @unique
+  requestedDeviceName       String?
+  requestedPlatform         String?
+  requestedOsVersion        String?
+  requestedArchitecture     String?
+  requestedConnectorVersion String?
+  status                    String
+  expiresAt                 DateTime
+  redeemedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+  user                      User?     @relation("UserDevicePairings", fields: [userId], references: [id], onDelete: Cascade)
+  device                    Device?   @relation("PairedDevice", fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([deviceId])
+  @@map("device_pairing")
+}
+
+model ProviderConnection {
+  id              String        @id @default(cuid())
+  userId          String
+  providerType    String
+  maskedLabel     String
+  encryptedApiKey String
+  status          String
+  defaultModel    String?
+  testStatus      String?
+  lastTestedAt    DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation("UserProviderConnections", fields: [userId], references: [id], onDelete: Cascade)
+  defaultForUsers User[]        @relation("DefaultProviderConnection")
+  chatSessions    ChatSession[] @relation("ActiveChatProvider")
+
+  @@unique([userId, providerType])
+  @@index([userId])
+  @@map("provider_connection")
+}
+
+model PermissionProfile {
+  id                            String   @id @default(cuid())
+  userId                        String
+  deviceId                      String
+  canReadFiles                  Boolean  @default(false)
+  fileReadScopes                Json?
+  canExecuteShell               Boolean  @default(false)
+  shellMode                     String?
+  canUseBrowserAutomation       Boolean  @default(false)
+  browserMode                   String?
+  requireApprovalForDestructive Boolean  @default(true)
+  requireApprovalForShell       Boolean  @default(true)
+  requireApprovalForFileWrite   Boolean  @default(true)
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
+  user                          User     @relation("UserPermissionProfiles", fields: [userId], references: [id], onDelete: Cascade)
+  device                        Device   @relation("DevicePermissionProfiles", fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([deviceId])
+  @@map("permission_profile")
+}
+
+model ChatSession {
+  id                         String              @id @default(cuid())
+  userId                     String
+  title                      String
+  activeDeviceId             String?
+  activeProviderConnectionId String?
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  archivedAt                 DateTime?
+  user                       User                @relation("UserChatSessions", fields: [userId], references: [id], onDelete: Cascade)
+  activeDevice               Device?             @relation("ActiveChatDevice", fields: [activeDeviceId], references: [id], onDelete: SetNull)
+  activeProviderConnection   ProviderConnection? @relation("ActiveChatProvider", fields: [activeProviderConnectionId], references: [id], onDelete: SetNull)
+  messages                   Message[]           @relation("SessionMessages")
+  runs                       AgentRun[]          @relation("SessionAgentRuns")
+
+  @@index([userId])
+  @@map("chat_session")
+}
+
+model Message {
+  id                 String      @id @default(cuid())
+  sessionId          String
+  role               String
+  content            String
+  structuredMetadata Json?
+  createdAt          DateTime    @default(now())
+  session            ChatSession @relation("SessionMessages", fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("message")
+}
+
+model AgentRun {
+  id           String            @id @default(cuid())
+  sessionId    String
+  userId       String
+  status       String
+  providerType String
+  modelName    String
+  deviceId     String?
+  startedAt    DateTime          @default(now())
+  completedAt  DateTime?
+  abortedAt    DateTime?
+  errorSummary String?
+  session      ChatSession       @relation("SessionAgentRuns", fields: [sessionId], references: [id], onDelete: Cascade)
+  user         User              @relation("UserAgentRuns", fields: [userId], references: [id], onDelete: Cascade)
+  device       Device?           @relation("RunDevice", fields: [deviceId], references: [id], onDelete: SetNull)
+  toolCalls    ToolCall[]        @relation("RunToolCalls")
+  approvals    ApprovalRequest[] @relation("RunApprovals")
+
+  @@index([sessionId])
+  @@index([userId])
+  @@map("agent_run")
+}
+
+model ToolCall {
+  id               String           @id @default(cuid())
+  runId            String
+  toolName         String
+  argsJson         Json
+  status           String
+  requiresApproval Boolean          @default(false)
+  outputSummary    String?
+  rawOutputRef     String?
+  createdAt        DateTime         @default(now())
+  completedAt      DateTime?
+  run              AgentRun         @relation("RunToolCalls", fields: [runId], references: [id], onDelete: Cascade)
+  approval         ApprovalRequest? @relation("ToolCallApproval")
+
+  @@index([runId])
+  @@map("tool_call")
+}
+
+model ApprovalRequest {
+  id             String    @id @default(cuid())
+  userId         String
+  runId          String
+  toolCallId     String?   @unique
+  type           String
+  description    String
+  scopeJson      Json?
+  status         String
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+  resolverUserId String?
+  user           User      @relation("UserApprovalRequests", fields: [userId], references: [id], onDelete: Cascade)
+  run            AgentRun  @relation("RunApprovals", fields: [runId], references: [id], onDelete: Cascade)
+  toolCall       ToolCall? @relation("ToolCallApproval", fields: [toolCallId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([runId])
+  @@map("approval_request")
+}
+
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  summary     String
+  payloadJson Json?
+  severity    String
+  createdAt   DateTime @default(now())
+  user        User     @relation("UserActivityEvents", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("activity_event")
+}
+
+model AutomationJob {
+  id             String   @id @default(cuid())
+  userId         String
+  name           String
+  schedule       String
+  prompt         String
+  targetDeviceId String?
+  status         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation("UserAutomations", fields: [userId], references: [id], onDelete: Cascade)
+  targetDevice   Device?  @relation("AutomationTargetDevice", fields: [targetDeviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("automation_job")
+}
+
+model MemoryItem {
+  id              String   @id @default(cuid())
+  userId          String
+  type            String
+  content         String
+  embeddingRef    String?
+  sourceSessionId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation("UserMemoryItems", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("memory_item")
+}

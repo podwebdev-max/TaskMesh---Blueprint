@@ -1,27 +1,49 @@
-export default function IntegrationsPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="text-lg font-semibold tracking-tight">Integrations</div>
-        <p className="mt-1 text-sm text-zinc-600">
-          Provider setup (OpenAI / Anthropic / Gemini) lands in Phase 2.
-        </p>
-      </div>
+import { IntegrationsOverview } from "@/components/integrations/IntegrationsOverview";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/session";
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {["OpenAI", "Anthropic", "Gemini"].map((name) => (
-          <div
-            key={name}
-            className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
-          >
-            <div className="text-sm font-medium">{name}</div>
-            <div className="mt-1 text-sm text-zinc-600">
-              Add key, test, pick model.
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+export default async function IntegrationsPage() {
+  const session = await getServerSession();
+  const [devices, anthropicConnection] = session
+    ? await Promise.all([
+        prisma.device.findMany({
+          where: {
+            userId: session.user.id
+          },
+          orderBy: [{ lastSeenAt: "desc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            name: true,
+            status: true
+          }
+        }),
+        prisma.providerConnection.findFirst({
+          where: {
+            userId: session.user.id,
+            providerType: "anthropic"
+          },
+          select: {
+            status: true,
+            defaultModel: true,
+            testStatus: true
+          }
+        })
+      ])
+    : [[], null];
+
+  return (
+    <IntegrationsOverview
+      devices={devices}
+      anthropicSummary={
+        anthropicConnection
+          ? {
+              status: anthropicConnection.status,
+              defaultModel: anthropicConnection.defaultModel,
+              testStatus: anthropicConnection.testStatus
+            }
+          : null
+      }
+    />
   );
 }
 

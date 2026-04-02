@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { store } from "@/server/inMemoryStore";
+import { createBrowserDevicePairing } from "@/lib/devices";
+import { getServerSession } from "@/lib/session";
 
 type Body = {
   deviceName?: string;
@@ -10,8 +11,11 @@ type Body = {
 };
 
 export async function POST(req: Request) {
+  const session = await getServerSession();
+
   const body = (await req.json().catch(() => ({}))) as Body;
-  const rec = store.createBrowserPairing({
+  const { token, pairing } = await createBrowserDevicePairing({
+    userId: session?.user.id ?? null,
     ttlMinutes: 10,
     deviceName: body.deviceName,
     platform: body.platform,
@@ -21,9 +25,9 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({
-    token: rec.token,
-    expiresAt: rec.expiresAt,
-    approveUrl: `/pair/${encodeURIComponent(rec.token)}`
+    token,
+    expiresAt: pairing.expiresAt.toISOString(),
+    approveUrl: `/pair/${encodeURIComponent(token)}`
   });
 }
 

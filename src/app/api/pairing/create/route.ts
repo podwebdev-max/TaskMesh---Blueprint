@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server";
-import { store } from "@/server/inMemoryStore";
+import { createDevicePairing } from "@/lib/devices";
+import { getServerSession } from "@/lib/session";
 
 export async function POST() {
-  const token = store.createPairingToken({ ttlMinutes: 10 });
+  const session = await getServerSession();
+
+  if (!session) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const { code, pairing } = await createDevicePairing(session.user.id, 10);
+
   return NextResponse.json({
-    code: token.code,
-    expiresAt: token.expiresAt
+    code,
+    expiresAt: pairing.expiresAt.toISOString()
   });
 }
 

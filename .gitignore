@@ -4,9 +4,14 @@ out
 dist
 .DS_Store
 .env
+.env.local
 .env.*.local
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.tsbuildinfo
+
+# Local connector build artifact (use scripts/build-connector-release.sh for releases)
+connector/taskmesh-connector
 

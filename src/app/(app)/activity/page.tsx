@@ -1,18 +1,58 @@
-export default function ActivityPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="text-lg font-semibold tracking-tight">Activity</div>
-        <p className="mt-1 text-sm text-zinc-600">
-          Audit feed for runs, tool calls, approvals, and system events.
-        </p>
-      </div>
+import { ActivityOverview } from "@/components/activity/ActivityOverview";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/session";
 
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700">
-        No activity yet. Once wired, this will show a chronological feed with
-        severity, timestamps, and expandable details.
-      </div>
-    </div>
+export default async function ActivityPage() {
+  const session = await getServerSession();
+
+  const [events, approvals, devices, chatSessions] = session
+    ? await Promise.all([
+        prisma.activityEvent.findMany({
+          where: {
+            userId: session.user.id
+          },
+          orderBy: {
+            createdAt: "desc"
+          },
+          take: 30
+        }),
+        prisma.approvalRequest.findMany({
+          where: {
+            userId: session.user.id
+          },
+          orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+          take: 30
+        }),
+        prisma.device.findMany({
+          where: {
+            userId: session.user.id
+          },
+          select: {
+            id: true,
+            name: true
+          }
+        }),
+        prisma.chatSession.findMany({
+          where: {
+            userId: session.user.id
+          },
+          select: {
+            id: true,
+            title: true
+          }
+        })
+      ])
+    : [[], [], [], []];
+
+  return (
+    <ActivityOverview
+      events={events}
+      approvals={approvals}
+      deviceLabels={Object.fromEntries(devices.map((device) => [device.id, device.name]))}
+      sessionLabels={Object.fromEntries(
+        chatSessions.map((chatSession) => [chatSession.id, chatSession.title])
+      )}
+    />
   );
 }
 

@@ -31,7 +31,7 @@ Then open `http://localhost:3000`.
 
 2) Run the web app and open `http://localhost:3000/onboarding`.
 
-3) **Streamlined install (recommended)** — copy the one-liner from Step 2. It downloads the connector, installs a **background service** (macOS LaunchAgent or Linux systemd user unit), and uses **browser pairing** by default.
+3) Open the app’s `Downloads` page or onboarding flow. For the current preview build, TaskMesh can generate a small installer helper for macOS or Linux, which then installs the connector in the background and uses **browser pairing** by default.
 
 4) Approve the device in the browser when prompted, then check `http://localhost:3000/devices`.
 
@@ -58,6 +58,7 @@ After a successful pair, credentials are saved under the OS-specific path (see c
 Notes:
 - This is a **local-first demo mode** using an **in-memory store** (restarts reset state).
 - Hosted deploy will use the same flow; `BASE_URL` becomes your production domain. **Signed macOS `.pkg`** replaces `curl | bash` when you are ready (see `connector/packaging/macos/PKG_README.md`).
+- The app now includes a `Downloads` page and connector roadmap so the install story is presented as a product flow, not just a developer command.
 
 ## What’s implemented so far
 

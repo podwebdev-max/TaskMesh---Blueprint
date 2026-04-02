@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html,
@@ -12,6 +12,20 @@ body {
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-950 antialiased;
+  background:
+    radial-gradient(circle at top left, rgba(124, 58, 237, 0.22), transparent 28%),
+    radial-gradient(circle at top right, rgba(34, 211, 238, 0.14), transparent 24%),
+    radial-gradient(circle at bottom, rgba(16, 185, 129, 0.08), transparent 30%),
+    linear-gradient(180deg, #050816 0%, #090d1b 42%, #0a1020 100%);
+  @apply text-zinc-50 antialiased;
+}
+
+* {
+  scrollbar-color: rgba(161, 161, 170, 0.35) transparent;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+  color: white;
 }
 

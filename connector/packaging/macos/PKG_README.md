@@ -1,16 +1,49 @@
-# macOS `.pkg` (signed / notarized) — later step
+# macOS `.pkg` packaging
 
-The hosted **one-liner installer** (`/install/macos.sh`) is the fast path for development and early users.
+TaskMesh now includes a first-pass macOS package scaffold so the product can move
+toward a normal Mac installer flow.
 
-For a consumer-grade Mac install, ship a **signed and notarized** package that:
+## What exists now
 
-- installs `taskmesh-connector` under `/usr/local/libexec/taskmesh/` (or an app bundle)
-- installs a **LaunchAgent** plist under `/Library/LaunchAgents/` (system) or guides the user to a **LaunchAgent** in `~/Library/LaunchAgents/` (per-user)
-- runs `taskmesh-connector` with `BACKEND_URL` and `PAIRING_MODE` from a small config file the installer writes
+- `scripts/build-macos-pkg.sh`
+- a package payload template under `connector/packaging/macos/templates/`
+- a `postinstall` script under `connector/packaging/macos/scripts/`
+- a download route that prefers `TaskMesh-Connector-macos.pkg` when present
 
-Typical build tools on macOS:
+## What the package does
 
-- `pkgbuild` + `productbuild` to assemble the `.pkg`
-- Apple Developer ID signing + `notarytool` for Gatekeeper
+The generated package currently:
 
-This repo keeps those steps out of CI until you have signing certificates.
+- installs `taskmesh-connector` to `/usr/local/libexec/taskmesh/taskmesh-connector`
+- installs a LaunchAgent plist to `/Library/LaunchAgents/com.taskmesh.connector.plist`
+- configures `BACKEND_URL` in that plist at build time
+- tries to bootstrap the LaunchAgent for the current console user in `postinstall`
+
+## Build it locally
+
+Run these from the repo root on a Mac:
+
+```bash
+./scripts/build-connector-release.sh
+BACKEND_URL="http://localhost:3000" ./scripts/build-macos-pkg.sh
+```
+
+That writes:
+
+```bash
+public/releases/connector/v0.1.0/TaskMesh-Connector-macos.pkg
+```
+
+Once that file exists, the app download route at `/api/download/package?platform=macos`
+will serve the package instead of the preview helper installer.
+
+## Still needed for production
+
+- sign with Apple Developer ID Installer
+- notarize with `notarytool`
+- staple the notarization ticket
+- decide whether to keep LaunchAgent-at-login or move to an app-bundle wrapper
+- add a branded success screen and uninstall flow
+
+The hosted shell installer at `/install/macos.sh` remains the development and
+fallback path until signing and notarization are in place.

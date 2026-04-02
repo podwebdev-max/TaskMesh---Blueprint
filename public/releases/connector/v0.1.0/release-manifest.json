@@ -1,0 +1,75 @@
+{
+  "version": "v0.1.0",
+  "generatedAt": "2026-03-31T23:26:44Z",
+  "artifacts": {
+    "macos": [
+      {
+        "fileName": "TaskMesh-Connector-macos.pkg",
+        "kind": "pkg",
+        "signed": false,
+        "notarized": false,
+        "exists": false
+      },
+      {
+        "fileName": "taskmesh-connector-darwin-arm64",
+        "kind": "raw-binary",
+        "signed": false,
+        "notarized": false,
+        "exists": true
+      },
+      {
+        "fileName": "taskmesh-connector-darwin-amd64",
+        "kind": "raw-binary",
+        "signed": false,
+        "notarized": false,
+        "exists": true
+      }
+    ],
+    "linux": [
+      {
+        "fileName": "TaskMesh-Connector-linux.deb",
+        "kind": "deb",
+        "signed": false,
+        "exists": false
+      },
+      {
+        "fileName": "TaskMesh-Connector-linux.AppImage",
+        "kind": "appimage",
+        "signed": false,
+        "exists": false
+      },
+      {
+        "fileName": "TaskMesh-Connector-linux.tar.gz",
+        "kind": "tarball",
+        "signed": false,
+        "exists": false
+      }
+    ],
+    "windows": [
+      {
+        "fileName": "TaskMesh-Connector-windows.msi",
+        "kind": "msi",
+        "signed": false,
+        "exists": false
+      },
+      {
+        "fileName": "TaskMesh-Connector-windows.exe",
+        "kind": "exe-installer",
+        "signed": false,
+        "exists": false
+      },
+      {
+        "fileName": "TaskMesh-Connector-windows.zip",
+        "kind": "zip",
+        "signed": false,
+        "exists": false
+      }
+    ]
+  },
+  "checksumsFile": "SHA256SUMS.txt",
+  "notes": {
+    "macos": "The trusted public artifact should be a signed and notarized .pkg.",
+    "windows": "The trusted public artifact should be a signed .msi or signed installer .exe.",
+    "linux": "The trusted public artifact should be a signed .deb plus published checksums and signatures."
+  }
+}

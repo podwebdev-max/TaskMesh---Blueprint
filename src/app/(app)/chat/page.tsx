@@ -1,23 +1,72 @@
-export default function ChatPage() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="text-lg font-semibold tracking-tight">Chat</div>
-        <p className="mt-1 text-sm text-zinc-600">
-          Streaming chat + tool activity cards land in Phase 4.
-        </p>
-      </div>
+import { ChatOverview } from "@/components/chat/ChatOverview";
+import { redirect } from "next/navigation";
+import { getChatWorkspace } from "@/lib/chat";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "@/lib/session";
 
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-        <div className="text-sm font-medium">Suggested prompts</div>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
-          <li>Summarize my Downloads folder</li>
-          <li>Find the largest files in Documents</li>
-          <li>Read the latest text file on my Desktop</li>
-          <li>Show me my device status</li>
-        </ul>
-      </div>
-    </div>
+export default async function ChatPage({
+  searchParams
+}: {
+  searchParams?: Promise<{ session?: string; device?: string }>;
+}) {
+  const session = await getServerSession();
+  if (!session) {
+    redirect("/sign-in");
+  }
+  const params = await searchParams;
+  const requestedSessionId = params?.session;
+  const requestedDeviceId = params?.device;
+  const workspace = await getChatWorkspace(session.user.id);
+  const requestedSession =
+    requestedSessionId && requestedSessionId !== workspace.session.id
+      ? await prisma.chatSession.findFirst({
+          where: {
+            id: requestedSessionId,
+            userId: session.user.id
+          },
+          include: {
+            messages: {
+              orderBy: {
+                createdAt: "asc"
+              }
+            },
+            activeProviderConnection: true
+          }
+        })
+      : null;
+  const activeSession = requestedSession ?? workspace.session;
+  const deviceFromQuery = requestedDeviceId
+    ? workspace.devices.find((device) => device.id === requestedDeviceId) ?? null
+    : null;
+  const sessionWithRequestedDevice =
+    deviceFromQuery && activeSession.activeDeviceId !== deviceFromQuery.id
+      ? {
+          ...activeSession,
+          activeDeviceId: deviceFromQuery.id
+        }
+      : activeSession;
+
+  if (deviceFromQuery && activeSession.activeDeviceId !== deviceFromQuery.id) {
+    await prisma.chatSession.update({
+      where: {
+        id: activeSession.id
+      },
+      data: {
+        activeDeviceId: deviceFromQuery.id
+      }
+    });
+  }
+
+  return (
+    <ChatOverview
+      session={sessionWithRequestedDevice}
+      sessions={workspace.sessions}
+      devices={workspace.devices.map((device) => ({
+        ...device,
+        lastSeenAt: device.lastSeenAt?.toISOString() ?? null
+      }))}
+      providers={workspace.providers}
+    />
   );
 }
 

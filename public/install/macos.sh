@@ -69,7 +69,13 @@ launchctl bootstrap "gui/${UID_NUM}" "${PLIST_DST}"
 launchctl enable "gui/${UID_NUM}/com.taskmesh.connector" 2>/dev/null || true
 launchctl kickstart -k "gui/${UID_NUM}/com.taskmesh.connector" 2>/dev/null || true
 
+COMPLETE_URL="${BASE_URL}/install/macos/complete"
+if command -v open >/dev/null 2>&1; then
+  open "${COMPLETE_URL}" >/dev/null 2>&1 || true
+fi
+
 echo ""
 echo "Done. The connector runs in the background and will open a browser tab to approve this Mac."
+echo "If you need help, open: ${COMPLETE_URL}"
 echo "Check status: launchctl print gui/${UID_NUM}/com.taskmesh.connector"
 echo "Logs: log show --predicate 'subsystem == \"com.taskmesh.connector\"' --last 5m   (if you add logging later)"
